@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>WhatsApp Checker Admin</title>
+    <style>
+        body { font-family: Arial; background: #111; color: white; padding: 20px; text-align: center; }
+        .box { background: #222; padding: 20px; border-radius: 10px; max-width: 400px; margin: 20px auto; }
+        input { padding: 10px; width: 80%; border-radius: 5px; border: none; margin-bottom: 10px; }
+        button { padding: 10px 20px; background: #25D366; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: bold;}
+        .code { font-size: 24px; color: #25D366; font-weight: bold; letter-spacing: 2px; }
+    </style>
+</head>
+<body>
+    <h2>WhatsApp Admin Paneli</h2>
+    
+    <div class="box">
+        <h3>1. Numara Ekle</h3>
+        <input type="text" id="phone" placeholder="905551234567 (Başında + olmadan)">
+        <br>
+        <button onclick="pair()">Numara Ekle & Kod Al</button>
+    </div>
+
+    <div class="box">
+        <h3>2. Cihaz Eşleştirme</h3>
+        <p>Durum: <span id="status">Kontrol ediliyor...</span></p>
+        <p>Kod: <span class="code" id="code">- - - -</span></p>
+        <p><small>WhatsApp > Bağlı Cihazlar > Cihaz Bağla > Telefon Numarasıyla Bağlan</small></p>
+    </div>
+
+    <script>
+        // BURAYA RAILWAY'DEN ALDIĞIN URL'Yİ YAZACAKSIN (Şimdilik böyle kalsın, sonra değiştireceğiz)
+        const ENGINE = 'https://SENIN-RAILWAY-URL.up.railway.app'; 
+
+        async function pair() {
+            const phone = document.getElementById('phone').value;
+            if(!phone) return alert("Numara gir!");
+            
+            document.getElementById('status').innerText = "İstek gönderildi...";
+            
+            try {
+                const res = await fetch(`${ENGINE}/admin/pair`, {
+                    method: 'POST', 
+                    headers: {'Content-Type':'application/json'},
+                    body: JSON.stringify({ phone })
+                });
+                const data = await res.json();
+                if (data.code) document.getElementById('code').innerText = data.code;
+            } catch(e) {
+                alert("Motor sunucusuna bağlanılamadı!");
+            }
+            poll();
+        }
+
+        async function poll() {
+            try {
+                const res = await fetch(`${ENGINE}/admin/status`);
+                const data = await res.json();
+                
+                if (data.status === 'active') {
+                    document.getElementById('status').innerHTML = "<span style='color:#25D366'>✅ Oturum Aktif</span>";
+                    document.getElementById('code').innerText = "BAĞLANDI";
+                } else {
+                    document.getElementById('status').innerText = "⏳ Kod Bekleniyor...";
+                    if (data.code) document.getElementById('code').innerText = data.code;
+                    setTimeout(poll, 3000);
+                }
+            } catch(e) {}
+        }
+        
+        poll();
+    </script>
+</body>
+</html>
